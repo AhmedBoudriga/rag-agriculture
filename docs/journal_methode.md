@@ -21,3 +21,10 @@
 - 2026-11-26 : ble_ar_001 (Nasraoui) : page PDF = page livre - 194. Exclusion des pages 1-6 (index), 8-26 (mycologie et taxonomie) et 67-82 (légumineuses). Les pages 27-35 (développement des maladies, prévention, fongicides) sont conservées : utiles à l'utilisateur, contrairement à l'exclusion plus large envisagée d'abord.
 - 2026-11-26 : seuil de 150 caractères par page pour écarter figures et pages de titre.
 - 2026-11-26 : ligatures lam-alef inversées confirmées (ex. « ثالثة » pour « ثلاثة »). Un remplacement par expression régulière est impossible (« ال » est aussi l'article) : tester l'OCR arabe.
+
+## Jeu de test (étape 4)
+- 65 questions : 57 avec réponse, 5 hors domaine, 3 hors corpus ; 45 FR / 20 AR ; quotas par document respectés.
+- Séparation dev/test (graine 42, stratifiée par document, langue et type) : 33 dev / 32 test. Test non utilisé avant l'évaluation finale.
+- 2026-11-26 : après la séparation et avant toute expérience, ajout de 6 passages voisins aux références (q010, q024, q041, q044, q047, q051) : chevauchement de 40 mots, ou réponse à cheval sur deux pages. La séparation n'est pas modifiée.
+- Limite : un passage ne traverse jamais une page, donc une réponse répartie sur deux pages donne deux passages de référence.
+- Questions rédigées avec l'aide d'un outil d'IA générative : à déclarer dans le rapport, contrôle manuel des passages de référence par l'auteur.
