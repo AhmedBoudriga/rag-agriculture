@@ -28,3 +28,4 @@
 - 2026-11-26 : après la séparation et avant toute expérience, ajout de 6 passages voisins aux références (q010, q024, q041, q044, q047, q051) : chevauchement de 40 mots, ou réponse à cheval sur deux pages. La séparation n'est pas modifiée.
 - Limite : un passage ne traverse jamais une page, donc une réponse répartie sur deux pages donne deux passages de référence.
 - Questions rédigées avec l'aide d'un outil d'IA générative : à déclarer dans le rapport, contrôle manuel des passages de référence par l'auteur.
+- 2026-11-29 : vérification dans les PDF de q042, q055, q056. q042 : chiffres confirmés, réponse complétée (région la plus rentable nommée). q055 : confirmée telle quelle. q056 : chiffres confirmés, réponse reformulée pour rester fidèle au texte (pas de consigne explicite dans l'encadré).
