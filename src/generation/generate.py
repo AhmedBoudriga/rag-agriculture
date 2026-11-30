@@ -25,6 +25,7 @@ import requests
 import yaml
 
 from src.generation.langue import detecter_langue, nom_langue
+from src.generation.garde_fous import appliquer_garde_fous
 
 OLLAMA = "http://localhost:11434"
 
@@ -203,6 +204,8 @@ def main():
                 tokens_prompt = r.get("prompt_eval_count", 0)
                 tronque = tokens_prompt >= cfg["num_ctx"] - cfg["num_predict"]
                 coupee = r.get("done_reason") == "length"
+                texte_modele = r["message"]["content"].strip()
+                reponse_finale, ajoutee = appliquer_garde_fous(texte_modele, detecter_langue(q["question"]))
                 ligne = {
                     "qid": q["qid"], "split": args.split, "langue": q["langue"], "type": q["type"],
                     "mode": args.mode, "seed": seed, "temperature": args.temperature,
@@ -210,7 +213,8 @@ def main():
                     "num_ctx": cfg["num_ctx"], "passages": ids or [],
                     "prompt_tokens": tokens_prompt, "gen_tokens": r.get("eval_count", 0),
                     "contexte_risque_tronque": tronque, "reponse_coupee": coupee,
-                    "duree_s": round(duree, 1), "reponse": r["message"]["content"].strip(),
+                    "duree_s": round(duree, 1), "reponse_modele": texte_modele,
+                    "prudence_ajoutee": ajoutee, "reponse": reponse_finale,
                 }
                 out.write(json.dumps(ligne, ensure_ascii=False) + "\n")
                 out.flush()

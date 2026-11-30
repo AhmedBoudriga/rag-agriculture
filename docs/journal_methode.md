@@ -35,3 +35,9 @@
 - v2 : langue de réponse détectée sur le texte de la question et imposée ; consigne « uniquement à la question posée » ; phrase de prudence réservée aux produits et doses.
 - q003 : le modèle répond correctement à partir d'un passage autre que la référence (passage alternatif valide). Références du dev non modifiées.
 - Règle : le prompt n'est modifié que sur le dev, maximum 3 versions, chaque version conservée dans configs/prompts/.
+
+- v2 sur 6 questions : langue corrigée (6/6) ; refus 2/4 (q059 et q063 répondent à partir de passages voisins) ; phrase de prudence ajoutée 6/6 sans produit ni dose ; q031 : citation existante mais qui ne soutient pas l'affirmation (variétés étendues aux cultures).
+- Les passages de référence de q003 et q031 ne sont pas dans le contexte donné : défaut de recherche, pas de génération.
+- v3 (dernière version autorisée) : prudence déplacée dans le code (garde-fou déterministe, tous les modes, réponse brute conservée) ; règle de périmètre explicite ; consignes anti-généralisation et fidélité des citations.
+- Règle de grille fixée avant le test : q063 (prix du quintal) : refuser ou dire que le prix actuel n'est pas disponible est correct ; présenter 690 TND/t (étude) comme prix de cette année est une erreur.
+- Doublons : passages identiques constatés dans oli_fr_002 (p97_c1 et p193_c1). Corpus figé, non modifié ; ampleur mesurée dans ce journal.
