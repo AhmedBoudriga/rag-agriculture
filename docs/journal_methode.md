@@ -29,3 +29,9 @@
 - Limite : un passage ne traverse jamais une page, donc une réponse répartie sur deux pages donne deux passages de référence.
 - Questions rédigées avec l'aide d'un outil d'IA générative : à déclarer dans le rapport, contrôle manuel des passages de référence par l'auteur.
 - 2026-11-29 : vérification dans les PDF de q042, q055, q056. q042 : chiffres confirmés, réponse complétée (région la plus rentable nommée). q055 : confirmée telle quelle. q056 : chiffres confirmés, réponse reformulée pour rester fidèle au texte (pas de consigne explicite dans l'encadré).
+
+## Génération : itération du prompt (dev uniquement)
+- v1 (q003, q031) : réponse en français à une question arabe ; phrase de prudence ajoutée sans produit ni dose ; information voisine hors sujet (q003) ; affirmation douteuse citée sur q031.
+- v2 : langue de réponse détectée sur le texte de la question et imposée ; consigne « uniquement à la question posée » ; phrase de prudence réservée aux produits et doses.
+- q003 : le modèle répond correctement à partir d'un passage autre que la référence (passage alternatif valide). Références du dev non modifiées.
+- Règle : le prompt n'est modifié que sur le dev, maximum 3 versions, chaque version conservée dans configs/prompts/.

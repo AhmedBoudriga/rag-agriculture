@@ -24,6 +24,8 @@ import time
 import requests
 import yaml
 
+from src.generation.langue import detecter_langue, nom_langue
+
 OLLAMA = "http://localhost:11434"
 
 
@@ -77,12 +79,14 @@ def lire_retrieval(split, mode):
 
 
 def construire_prompt(version, question, ids, passages):
+    langue = nom_langue(detecter_langue(question))
     if ids is None:                                   # mode llm_seul
         modele = open(f"configs/prompts/{version}_sans_contexte.txt", encoding="utf-8").read()
-        return modele.replace("{question}", question)
+        return modele.replace("{question}", question).replace("{langue}", langue)
     modele = open(f"configs/prompts/{version}.txt", encoding="utf-8").read()
     contexte = "\n\n".join(f"[{c}]\n{passages[c]}" for c in ids)
-    return modele.replace("{contexte}", contexte).replace("{question}", question)
+    return (modele.replace("{contexte}", contexte).replace("{question}", question)
+            .replace("{langue}", langue))
 
 
 def verifier_ollama(modele):
