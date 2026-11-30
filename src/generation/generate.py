@@ -1,0 +1,226 @@
+"""Etape 6 : generation de reponses avec Ollama.
+
+Usage (depuis la racine du projet, venv active) :
+  python -m src.generation.generate --split dev --mode hybrid_w0.7 --qids q003,q007,q009
+  python -m src.generation.generate --split dev --mode llm_seul --limit 5
+
+Modes :
+  llm_seul     le modele repond sans passages (baseline de la proposition)
+  <methode>    RAG avec les passages de results/retrieval_<split>_par_question.csv
+               (bm25_plain, dense, hybrid_rrf, hybrid_w0.7, ...)
+
+Sortie : results/generation/<split>_<mode>_<etiquette>.jsonl
+Une ligne par question et par graine, avec modele, parametres, passages, duree et reponse.
+La reprise est automatique : les couples (question, graine) deja presents sont ignores.
+"""
+import argparse
+import csv
+import hashlib
+import json
+import os
+import sys
+import time
+
+import requests
+import yaml
+
+OLLAMA = "http://localhost:11434"
+
+
+def charger_config(chemin="configs/config.yaml"):
+    with open(chemin, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def sha256_fichier(chemin):
+    h = hashlib.sha256()
+    with open(chemin, "rb") as f:
+        h.update(f.read())
+    return h.hexdigest()
+
+
+def empreinte_prompts(version):
+    h = hashlib.sha256()
+    for nom in (f"{version}.txt", f"{version}_sans_contexte.txt"):
+        with open(os.path.join("configs", "prompts", nom), "rb") as f:
+            h.update(f.read())
+    return h.hexdigest()
+
+
+def lire_questions(split):
+    with open("data/eval/questions.csv", encoding="utf-8", newline="") as f:
+        return [r for r in csv.DictReader(f) if r["split"] == split]
+
+
+def lire_passages():
+    passages = {}
+    with open("data/processed/passages.jsonl", encoding="utf-8") as f:
+        for ligne in f:
+            p = json.loads(ligne)
+            passages[p["chunk_id"]] = p["text"]
+    return passages
+
+
+def lire_retrieval(split, mode):
+    chemin = f"results/retrieval_{split}_par_question.csv"
+    if not os.path.exists(chemin):
+        sys.exit(f"Fichier de recherche absent : {chemin}\n"
+                 f"Il doit contenir une ligne par question et par methode (colonnes qid, methode, top5).")
+    tops = {}
+    with open(chemin, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if r["methode"] == mode:
+                tops[r["qid"]] = [c for c in r["top5"].split(";") if c]
+    if not tops:
+        sys.exit(f"Methode inconnue dans {chemin} : {mode}")
+    return tops
+
+
+def construire_prompt(version, question, ids, passages):
+    if ids is None:                                   # mode llm_seul
+        modele = open(f"configs/prompts/{version}_sans_contexte.txt", encoding="utf-8").read()
+        return modele.replace("{question}", question)
+    modele = open(f"configs/prompts/{version}.txt", encoding="utf-8").read()
+    contexte = "\n\n".join(f"[{c}]\n{passages[c]}" for c in ids)
+    return modele.replace("{contexte}", contexte).replace("{question}", question)
+
+
+def verifier_ollama(modele):
+    try:
+        noms = [m["name"] for m in requests.get(f"{OLLAMA}/api/tags", timeout=5).json()["models"]]
+    except Exception:
+        sys.exit("Ollama ne repond pas. Lancer : ollama serve (ou verifier le service).")
+    if modele not in noms:
+        sys.exit(f"Modele {modele} absent. Modeles installes : {', '.join(noms)}")
+
+
+def appeler(modele, prompt, temperature, seed, num_ctx, num_predict, timeout):
+    corps = {
+        "model": modele,
+        "messages": [{"role": "user", "content": prompt}],
+        "stream": False,
+        "keep_alive": "30m",
+        "options": {"temperature": temperature, "seed": seed,
+                    "num_ctx": num_ctx, "num_predict": num_predict},
+    }
+    r = requests.post(f"{OLLAMA}/api/chat", json=corps, timeout=timeout)
+    r.raise_for_status()
+    return r.json()
+
+
+def deja_faits(chemin):
+    faits = set()
+    if os.path.exists(chemin):
+        with open(chemin, encoding="utf-8") as f:
+            for ligne in f:
+                r = json.loads(ligne)
+                faits.add((r["qid"], r["seed"]))
+    return faits
+
+
+def main():
+    cfg = charger_config()["generation"]
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--split", default="dev", choices=["dev", "test"])
+    ap.add_argument("--mode", default=cfg["retriever"])
+    ap.add_argument("--qids", default="")
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--seeds", default=str(cfg["seed"]), help="graines separees par des virgules")
+    ap.add_argument("--temperature", type=float, default=cfg["temperature"])
+    ap.add_argument("--tag", default="")
+    ap.add_argument("--allow-test", action="store_true")
+    args = ap.parse_args()
+
+    # Garde-fous sur le jeu de test
+    if args.split == "test":
+        if not args.allow_test:
+            sys.exit("Split test : ajouter --allow-test (le test n'est utilise qu'une fois, en fin de projet).")
+        gel = "docs/generation_freeze.json"
+        if not os.path.exists(gel):
+            sys.exit(f"Split test refuse : {gel} absent (geler le prompt et le modele avant le test).")
+        ref = json.load(open(gel, encoding="utf-8"))
+        if ref.get("prompt_sha256") != empreinte_prompts(cfg["prompt_version"]) or ref.get("model") != cfg["model"]:
+            sys.exit("Split test refuse : prompt ou modele different du gel.")
+
+    # Integrite des questions
+    if os.path.exists("docs/eval_questions.sha256"):
+        attendu = open("docs/eval_questions.sha256").read().split()[0]
+        if sha256_fichier("data/eval/questions.csv") != attendu:
+            msg = "ATTENTION : data/eval/questions.csv ne correspond plus a docs/eval_questions.sha256"
+            if args.split == "test":
+                sys.exit(msg)
+            print(msg)
+
+    verifier_ollama(cfg["model"])
+    questions = lire_questions(args.split)
+    if args.qids:
+        voulus = set(args.qids.split(","))
+        questions = [q for q in questions if q["qid"] in voulus]
+    if args.limit:
+        questions = questions[:args.limit]
+    if not questions:
+        sys.exit("Aucune question selectionnee.")
+
+    passages = lire_passages()
+    tops = None if args.mode == "llm_seul" else lire_retrieval(args.split, args.mode)
+    seeds = [int(s) for s in args.seeds.split(",")]
+    etiquette = args.tag or f"T{args.temperature}"
+    os.makedirs("results/generation", exist_ok=True)
+    sortie = f"results/generation/{args.split}_{args.mode}_{etiquette}.jsonl"
+    faits = deja_faits(sortie)
+
+    k = cfg["top_k_passages"]
+    total = len(questions) * len(seeds)
+    n = tronques = coupees = 0
+    duree_totale = 0.0
+    print(f"{len(questions)} questions x {len(seeds)} graine(s) | mode {args.mode} | modele {cfg['model']} "
+          f"| T={args.temperature} | sortie {sortie}")
+    with open(sortie, "a", encoding="utf-8") as out:
+        for q in questions:
+            if tops is None:
+                ids = None
+            elif q["qid"] in tops:
+                ids = tops[q["qid"]][:k]
+            else:
+                print(f"{q['qid']} : absente du fichier de recherche, ignoree")
+                continue
+            prompt = construire_prompt(cfg["prompt_version"], q["question"], ids, passages)
+            for seed in seeds:
+                if (q["qid"], seed) in faits:
+                    continue
+                debut = time.time()
+                try:
+                    r = appeler(cfg["model"], prompt, args.temperature, seed,
+                                cfg["num_ctx"], cfg["num_predict"], cfg["timeout_s"])
+                except Exception as e:
+                    print(f"{q['qid']} seed {seed} : ERREUR {e}")
+                    continue
+                duree = time.time() - debut
+                tokens_prompt = r.get("prompt_eval_count", 0)
+                tronque = tokens_prompt >= cfg["num_ctx"] - cfg["num_predict"]
+                coupee = r.get("done_reason") == "length"
+                ligne = {
+                    "qid": q["qid"], "split": args.split, "langue": q["langue"], "type": q["type"],
+                    "mode": args.mode, "seed": seed, "temperature": args.temperature,
+                    "model": cfg["model"], "prompt_version": cfg["prompt_version"],
+                    "num_ctx": cfg["num_ctx"], "passages": ids or [],
+                    "prompt_tokens": tokens_prompt, "gen_tokens": r.get("eval_count", 0),
+                    "contexte_risque_tronque": tronque, "reponse_coupee": coupee,
+                    "duree_s": round(duree, 1), "reponse": r["message"]["content"].strip(),
+                }
+                out.write(json.dumps(ligne, ensure_ascii=False) + "\n")
+                out.flush()
+                n += 1
+                tronques += tronque
+                coupees += coupee
+                duree_totale += duree
+                print(f"[{n}/{total}] {q['qid']} seed {seed} : {duree:.0f} s, "
+                      f"{tokens_prompt} jetons de prompt, {ligne['gen_tokens']} generes"
+                      + ("  CONTEXTE TRONQUE ?" if tronque else "") + ("  REPONSE COUPEE" if coupee else ""))
+    if n:
+        print(f"\n{n} reponses, {duree_totale / n:.0f} s en moyenne, "
+              f"{tronques} contexte(s) a risque de troncature, {coupees} reponse(s) coupee(s)")
+
+
+if __name__ == "__main__":
+    main()
