@@ -82,8 +82,8 @@ def lire_passages():
     return passages
 
 
-def lire_retrieval(split, mode):
-    chemin = f"results/retrieval_{split}_par_question.csv"
+def lire_retrieval(split, mode, suffixe=""):
+    chemin = f"results/retrieval_{split}{suffixe}_par_question.csv"
     if not os.path.exists(chemin):
         sys.exit(f"Fichier de recherche absent : {chemin}\n"
                  f"Il doit contenir une ligne par question et par methode (colonnes qid, methode, top5).")
@@ -152,6 +152,8 @@ def main():
     ap.add_argument("--temperature", type=float, default=cfg["temperature"])
     ap.add_argument("--tag", default="")
     ap.add_argument("--allow-test", action="store_true")
+    ap.add_argument("--equiv", action="store_true",
+                    help="lit results/retrieval_<split>_equiv_par_question.csv (classement dedoublonne)")
     args = ap.parse_args()
 
     # Garde-fous sur le jeu de test
@@ -185,7 +187,7 @@ def main():
         sys.exit("Aucune question selectionnee.")
 
     passages = lire_passages()
-    tops = None if args.mode == "llm_seul" else lire_retrieval(args.split, args.mode)
+    tops = None if args.mode == "llm_seul" else lire_retrieval(args.split, args.mode, "_equiv" if args.equiv else "")
     seeds = [int(s) for s in args.seeds.split(",")]
     etiquette = args.tag or f"T{args.temperature}"
     os.makedirs("results/generation", exist_ok=True)

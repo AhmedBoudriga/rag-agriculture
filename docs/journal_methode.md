@@ -52,3 +52,7 @@
 - Conséquences : poids de oli_fr_002 surestimé, contexte donné au modèle redondant, métriques de recherche pénalisées (une seule copie est créditée), références de certaines questions sur la copie.
 - Décision : corpus et questions inchangés (gel conservé). Table d'équivalence dérivée docs/passages_equivalents.json ; une copie du bon passage compte comme un succès ; contexte dédupliqué. Métriques brutes et corrigées rapportées côte à côte. Test jamais lancé.
 - Grille d'évaluation, LLM seul : on juge si la réponse est vraie, pas si elle refuse, pour les questions hors corpus.
+
+- Dev avec contexte dédupliqué (v3dedup) : hybride 7 refus sur 29 (9 avant), BM25 11 (9 avant). Les changements vont dans les deux sens : sensibilité du modèle à la composition du contexte, de l'ordre de ±2 questions sur 29. Les différences d'une ou deux questions entre modes ne sont pas interprétées.
+- Les quatre refus à tort restants en hybride (q032, q034, q038, q040) ont leur passage de référence dans le contexte et la réponse y figure : défaut du prompt et du modèle, indépendant des doublons.
+- Correction de la recherche : retrieval_eval --equiv (classement dédupliqué, une copie du bon passage compte, résultats dans retrieval_<split>_equiv*) ; generate --equiv lit ce classement. Métriques brutes conservées. Variante hybrid_w0.7 conservée (choisie avant, sur le dev).
