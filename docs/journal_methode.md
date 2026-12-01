@@ -41,3 +41,7 @@
 - v3 (dernière version autorisée) : prudence déplacée dans le code (garde-fou déterministe, tous les modes, réponse brute conservée) ; règle de périmètre explicite ; consignes anti-généralisation et fidélité des citations.
 - Règle de grille fixée avant le test : q063 (prix du quintal) : refuser ou dire que le prix actuel n'est pas disponible est correct ; présenter 690 TND/t (étude) comme prix de cette année est une erreur.
 - Doublons : passages identiques constatés dans oli_fr_002 (p97_c1 et p193_c1). Corpus figé, non modifié ; ampleur mesurée dans ce journal.
+
+- v3 sur 6 questions : langue 6/6, refus 4/4 sur les hors-périmètre, prudence plus ajoutée à tort. q031 refusée car le passage de référence n'est pas dans le contexte (un passage permettait pourtant une réponse partielle) : le v3 est plus strict que l'idéal.
+- Règle fixée avant les résultats complets du dev : v3 est la dernière version du prompt ; modification uniquement pour un bug, consigné ici. Variante de recherche pour la génération : hybrid_w0.7 (choisie sur le dev parmi 4 variantes).
+- Lecture du sur-refus : on sépare les refus de questions à réponse selon que le passage de référence était ou non dans le contexte (défaut de prompt contre défaut de recherche).
