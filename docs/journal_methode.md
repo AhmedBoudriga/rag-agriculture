@@ -111,3 +111,13 @@ Cladosporium) ; informations voisines ajoutees malgre la regle 2 (q005, q031, q0
 Limite : la v5 repond plus souvent, donc plus d'occasions d'erreur ; les comptes de refus seuls ne mesurent pas la fidelite.
 Regle d'arret appliquee : v3 gelee ; v4 et v5 rapportees comme essais negatifs ; pas de v6. Chiffres du dev optimistes (3 versions testees
 sur les memes 29 questions).
+
+## 2026-12-01 - Etape D : gel de la generation (AVANT toute utilisation du test)
+
+Gel ecrit dans docs/generation_freeze.json : gemma3:4b, prompt v3 (hash dans le fichier), num_ctx 8192, num_predict 400, top 5 passages,
+contexte --equiv, variante de recherche hybrid_w0.7.
+Parametres des resultats finaux (decision) : temperature 0,3, graines 1, 2, 3, trois modes (llm_seul, bm25_plain, hybrid_w0.7), a passer
+en ligne de commande (--temperature 0.3 --seeds 1,2,3) ; le garde-fou du code ne verifie que le prompt et le modele.
+Prompts v4 et v5 : essais negatifs (voir entrees precedentes). Les chiffres du dev sont optimistes (3 versions testees sur les memes 29
+questions) et ont ete obtenus a temperature 0, donc sans mesure de variabilite.
+Le test n'a jamais ete utilise a cette date.

@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-01",
+  "etape": "6-generation",
+  "model": "gemma3:4b",
+  "backend": "ollama",
+  "prompt_version": "v3",
+  "prompt_sha256": "7295d13f6c4ccc2325fe14157247494c4220d0401e5a4b0a0741845b5657cbb3",
+  "prompt_files_sha256": {
+    "v3.txt": "07072dcffe00874d0a26d2117f1dfb7c273a1a484c478e4a6a38f8e4414cc86c",
+    "v3_sans_contexte.txt": "9d3e9d5e233a0cbe5bad54c8f9cca9d473d74e0a03f9de53de1910057c87a80b"
+  },
+  "num_ctx": 8192,
+  "num_predict": 400,
+  "temperature_finale": 0.3,
+  "seeds_finales": [
+    1,
+    2,
+    3
+  ],
+  "modes": [
+    "llm_seul",
+    "bm25_plain",
+    "hybrid_w0.7"
+  ],
+  "retriever_final": "hybrid_w0.7",
+  "top_k_passages": 5,
+  "contexte": "equiv (dedoublonne)",
+  "questions_sha256": "37399aa5c0a5eec2b5eea4b455dfa9e6f79251bbbfa5bf38b9ab65ea18e4dc9a",
+  "passages_sha256": "cfbf71fd99c446f16536fd85c3872d14cca21bd3d02887f84a632fdbf637df1c"
+}
