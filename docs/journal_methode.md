@@ -130,3 +130,11 @@ Commande unique : python -m src.evaluation.retrieval_eval --split test --final -
 - Variante finale : hybrid_w0.7. Comparaisons de l'objectif 3 : bm25_plain, dense, hybrid_rrf. Exploratoires (choisies/comparees sur le dev) : bm25_fold, hybrid_w0.3, hybrid_w0.5.
 - Constat : le garde-fou test_runs.log du script n'ecrit jamais le fichier ; il est cree a la main juste apres l'execution.
 - Le test n'a jamais ete utilise a cette date (aucun fichier results/retrieval_test*).
+
+## 2026-12-02 - Etape 8 : recherche sur le test, EXECUTEE (une seule fois)
+
+Commande : retrieval_eval --split test --final --equiv --bm25-hybride plain (le 2026-12-01 a 23:53). Test lu : 32 questions, 28 avec reponse (20 fr, 8 ar).
+CORRECTION : l'entree precedente affirmait que le script n'ecrit jamais results/test_runs.log. C'est faux : il l'ecrit lui-meme (ligne « test lu, questions 37399aa5c0a5 »).
+La ligne ajoutee a la main est un doublon sans consequence.
+Resultats (hit@5 sur 28) : bm25_plain 18, dense 18, hybrid_rrf 20, hybrid_w0.7 21 ; MRR hybrid_w0.7 0,623 (dev : 0,705). Classement des methodes
+identique au dev ; ecart hybrid_w0.7 / hybrid_rrf d'une question, non interprete. Pas de metriques brutes sur le test (choix declare avant).
