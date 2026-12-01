@@ -29,6 +29,24 @@ from src.generation.garde_fous import appliquer_garde_fous
 
 OLLAMA = "http://localhost:11434"
 
+# Passages identiques (ecrite par scripts/analyse_doublons.py) : le contexte donne au modele est dedoublonne
+EQUIV = {}
+if os.path.exists("docs/passages_equivalents.json"):
+    with open("docs/passages_equivalents.json", encoding="utf-8") as f:
+        EQUIV = json.load(f)
+
+
+def dedupliquer(ids, k):
+    """Garde la premiere occurrence de chaque contenu, dans l'ordre du classement.
+    Retourne (liste d'au plus k passages, nombre de doublons retires parmi les candidats)."""
+    vus, uniques = set(), []
+    for c in ids:
+        classe = EQUIV.get(c, c)
+        if classe not in vus:
+            vus.add(classe)
+            uniques.append(c)
+    return uniques[:k], len(ids) - len(uniques)
+
 
 def charger_config(chemin="configs/config.yaml"):
     with open(chemin, encoding="utf-8") as f:
@@ -182,10 +200,11 @@ def main():
           f"| T={args.temperature} | sortie {sortie}")
     with open(sortie, "a", encoding="utf-8") as out:
         for q in questions:
+            retires = 0
             if tops is None:
                 ids = None
             elif q["qid"] in tops:
-                ids = tops[q["qid"]][:k]
+                ids, retires = dedupliquer(tops[q["qid"]], k)
             else:
                 print(f"{q['qid']} : absente du fichier de recherche, ignoree")
                 continue
@@ -210,7 +229,7 @@ def main():
                     "qid": q["qid"], "split": args.split, "langue": q["langue"], "type": q["type"],
                     "mode": args.mode, "seed": seed, "temperature": args.temperature,
                     "model": cfg["model"], "prompt_version": cfg["prompt_version"],
-                    "num_ctx": cfg["num_ctx"], "passages": ids or [],
+                    "num_ctx": cfg["num_ctx"], "passages": ids or [], "doublons_retires": retires,
                     "prompt_tokens": tokens_prompt, "gen_tokens": r.get("eval_count", 0),
                     "contexte_risque_tronque": tronque, "reponse_coupee": coupee,
                     "duree_s": round(duree, 1), "reponse_modele": texte_modele,
