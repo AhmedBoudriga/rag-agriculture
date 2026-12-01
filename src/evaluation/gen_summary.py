@@ -8,6 +8,7 @@ etait present ou absent du contexte donne au modele (absent = defaut de recherch
 """
 import csv
 import json
+import os
 import re
 import sys
 from collections import defaultdict
@@ -16,6 +17,16 @@ from src.generation.garde_fous import est_refus
 from src.generation.langue import detecter_langue
 
 CITATION = re.compile(r"\[([a-z]+_[a-z]{2}_\d{3}_p\d+_c\d+)\]")
+
+# Table d'equivalence des passages identiques (ecrite par scripts/analyse_doublons.py)
+EQUIV = {}
+if os.path.exists("docs/passages_equivalents.json"):
+    with open("docs/passages_equivalents.json", encoding="utf-8") as f:
+        EQUIV = json.load(f)
+
+
+def canon(chunk_id):
+    return EQUIV.get(chunk_id, chunk_id)
 
 
 def main():
@@ -46,7 +57,8 @@ def main():
                     details["a_refuser_mais_repond"].append(r["qid"])
             else:
                 c["rep_n"] += 1
-                present = bool(gold[r["qid"]] & set(r["passages"])) if r["passages"] else None
+                present = (bool({canon(g) for g in gold[r["qid"]]} & {canon(p) for p in r["passages"]})
+                           if r["passages"] else None)
                 if refus:
                     c["rep_refus"] += 1
                     cle = "gold_present" if present else ("gold_absent" if present is False else "sans_passages")

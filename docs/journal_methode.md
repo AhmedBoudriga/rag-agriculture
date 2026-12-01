@@ -45,3 +45,10 @@
 - v3 sur 6 questions : langue 6/6, refus 4/4 sur les hors-périmètre, prudence plus ajoutée à tort. q031 refusée car le passage de référence n'est pas dans le contexte (un passage permettait pourtant une réponse partielle) : le v3 est plus strict que l'idéal.
 - Règle fixée avant les résultats complets du dev : v3 est la dernière version du prompt ; modification uniquement pour un bug, consigné ici. Variante de recherche pour la génération : hybrid_w0.7 (choisie sur le dev parmi 4 variantes).
 - Lecture du sur-refus : on sépare les refus de questions à réponse selon que le passage de référence était ou non dans le contexte (défaut de prompt contre défaut de recherche).
+
+## Découverte tardive : passages en double (avant le test)
+- Dev, 3 modes (v3) : hybride 4/4 refus corrects et 9 refus sur 29 questions à réponse ; BM25 3/4 et 9/29 ; LLM seul 3/4 et 11/29.
+- 193 groupes de passages identiques (386 passages sur 899). Les premiers groupes montrent un décalage de 96 pages dans oli_fr_002 (le PDF contient deux fois les mêmes pages) : à confirmer par scripts/analyse_doublons.py.
+- Conséquences : poids de oli_fr_002 surestimé, contexte donné au modèle redondant, métriques de recherche pénalisées (une seule copie est créditée), références de certaines questions sur la copie.
+- Décision : corpus et questions inchangés (gel conservé). Table d'équivalence dérivée docs/passages_equivalents.json ; une copie du bon passage compte comme un succès ; contexte dédupliqué. Métriques brutes et corrigées rapportées côte à côte. Test jamais lancé.
+- Grille d'évaluation, LLM seul : on juge si la réponse est vraie, pas si elle refuse, pour les questions hors corpus.
