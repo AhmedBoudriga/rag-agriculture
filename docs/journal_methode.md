@@ -121,3 +121,12 @@ en ligne de commande (--temperature 0.3 --seeds 1,2,3) ; le garde-fou du code ne
 Prompts v4 et v5 : essais negatifs (voir entrees precedentes). Les chiffres du dev sont optimistes (3 versions testees sur les memes 29
 questions) et ont ete obtenus a temperature 0, donc sans mesure de variabilite.
 Le test n'a jamais ete utilise a cette date.
+
+## 2026-12-01 - Etape 8 : recherche sur le test (declaration AVANT l'unique execution)
+
+Commande unique : python -m src.evaluation.retrieval_eval --split test --final --equiv --bm25-hybride plain
+- bm25_hybride = plain, fixe d'apres le dev (retrieval_dev.json et retrieval_dev_equiv.json) : pas de choix sur le test.
+- Metrique principale = corrigee (--equiv) ; pas de metriques brutes sur le test (un second lancement est interdit).
+- Variante finale : hybrid_w0.7. Comparaisons de l'objectif 3 : bm25_plain, dense, hybrid_rrf. Exploratoires (choisies/comparees sur le dev) : bm25_fold, hybrid_w0.3, hybrid_w0.5.
+- Constat : le garde-fou test_runs.log du script n'ecrit jamais le fichier ; il est cree a la main juste apres l'execution.
+- Le test n'a jamais ete utilise a cette date (aucun fichier results/retrieval_test*).
