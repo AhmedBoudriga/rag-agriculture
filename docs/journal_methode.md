@@ -56,3 +56,15 @@
 - Dev avec contexte dédupliqué (v3dedup) : hybride 7 refus sur 29 (9 avant), BM25 11 (9 avant). Les changements vont dans les deux sens : sensibilité du modèle à la composition du contexte, de l'ordre de ±2 questions sur 29. Les différences d'une ou deux questions entre modes ne sont pas interprétées.
 - Les quatre refus à tort restants en hybride (q032, q034, q038, q040) ont leur passage de référence dans le contexte et la réponse y figure : défaut du prompt et du modèle, indépendant des doublons.
 - Correction de la recherche : retrieval_eval --equiv (classement dédupliqué, une copie du bon passage compte, résultats dans retrieval_<split>_equiv*) ; generate --equiv lit ce classement. Métriques brutes conservées. Variante hybrid_w0.7 conservée (choisie avant, sur le dev).
+
+## 2026-12-01 - Etape B : relecture de analyse_doublons.py
+
+Sortie complete relue (scripts/analyse_doublons.py).
+- 899 passages, 706 contenus distincts, 193 groupes de 2 copies (386 passages concernes).
+- Tous les doublons sont dans oli_fr_002, avec un decalage de 96 pages (193 groupes sur 193).
+- Mots : 142 356 bruts, 111 488 uniques. Parts uniques : oli_fr_002 36 % (50 % en brut), olivier 56 % (66 %),
+  ble 44 % (34 %), arabe 14 % (11 %).
+- 12 questions sur 65 ont une reference dupliquee ; 4 ont leur reference sur la COPIE : q011, q016, q017, q018.
+- Recherche dev (hybrid_w0.7) : 7 listes top 5 sur 29 contiennent des copies identiques ; aucune question ratee a tort
+  (une copie du bon passage n'est jamais dans le top 5 d'une question ratee).
+Consequence : les resultats finaux utilisent --equiv. Corpus et questions non modifies.
