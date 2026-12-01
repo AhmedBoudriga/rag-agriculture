@@ -101,3 +101,13 @@ Corrections de conception uniquement : pas de modele a trous, une seule sortie (
 depuis les passages, exemple d'identifiant supprime. Criteres (hybride equiv, dev) : (1) refus a tort avec reference presente <= 3 sur 29 ;
 (2) hors perimetre 4/4 ; (3) 0 citation hors contexte, 0 reponse sans citation, 0 melange reponse+refus, 0 points de suspension recopies ;
 (4) relecture des reponses passees de refus a reponse. Si un critere echoue : gel de la v3, v4 et v5 rapportees comme essais negatifs, pas de v6.
+
+## 2026-12-01 - Etape C : resultat de la v5 (negatif selon la regle d'arret) et gel de la v3
+
+Run dev hybrid_w0.7 --equiv --tag v5equiv (33 reponses). Hors perimetre 4/4. Refus a tort avec reference presente : 1 sur 29 (q034) ;
+refus totaux 2 sur 29 (v3 : 7, v4 : 6). Critere 3 NON atteint : 1 citation hors contexte (q032, identifiant deforme
+ble_ar_002_p29_c1) et 1 reponse sans identifiant (q045 cite [1]). Relecture : citation non soutenante (q028 cite p66_c1, passage sur
+Cladosporium) ; informations voisines ajoutees malgre la regle 2 (q005, q031, q032, q040) ; q038 incomplete ; q048 corrige.
+Limite : la v5 repond plus souvent, donc plus d'occasions d'erreur ; les comptes de refus seuls ne mesurent pas la fidelite.
+Regle d'arret appliquee : v3 gelee ; v4 et v5 rapportees comme essais negatifs ; pas de v6. Chiffres du dev optimistes (3 versions testees
+sur les memes 29 questions).
