@@ -12,6 +12,9 @@ Modes :
 Sortie : results/generation/<split>_<mode>_<etiquette>.jsonl
 Une ligne par question et par graine, avec modele, parametres, passages, duree et reponse.
 La reprise est automatique : les couples (question, graine) deja presents sont ignores.
+
+Robustesse : chaque appel est tente 2 fois (attente de 10 s entre les essais) ; apres 3 echecs
+consecutifs (questions differentes), le run s'arrete proprement et peut etre relance (reprise).
 """
 import argparse
 import csv
@@ -28,6 +31,9 @@ from src.generation.langue import detecter_langue, nom_langue
 from src.generation.garde_fous import appliquer_garde_fous
 
 OLLAMA = "http://localhost:11434"
+ESSAIS = 2               # nombre de tentatives par appel
+ATTENTE_S = 10           # attente entre deux tentatives
+ECHECS_MAX = 3           # arret apres autant d'echecs consecutifs
 
 # Passages identiques (ecrite par scripts/analyse_doublons.py) : le contexte donne au modele est dedoublonne
 EQUIV = {}
@@ -131,6 +137,21 @@ def appeler(modele, prompt, temperature, seed, num_ctx, num_predict, timeout):
     return r.json()
 
 
+def appeler_avec_reprise(*args):
+    """Tente l'appel ESSAIS fois (attente ATTENTE_S entre les essais).
+    Retourne la reponse JSON, ou leve la derniere exception si tous les essais echouent."""
+    derniere = None
+    for essai in range(1, ESSAIS + 1):
+        try:
+            return appeler(*args)
+        except requests.RequestException as e:
+            derniere = e
+            if essai < ESSAIS:
+                print(f"    essai {essai}/{ESSAIS} echoue ({type(e).__name__}), nouvelle tentative dans {ATTENTE_S} s")
+                time.sleep(ATTENTE_S)
+    raise derniere
+
+
 def deja_faits(chemin):
     faits = set()
     if os.path.exists(chemin):
@@ -197,11 +218,15 @@ def main():
     k = cfg["top_k_passages"]
     total = len(questions) * len(seeds)
     n = tronques = coupees = 0
+    echecs = echecs_consecutifs = 0
     duree_totale = 0.0
+    arret = False
     print(f"{len(questions)} questions x {len(seeds)} graine(s) | mode {args.mode} | modele {cfg['model']} "
           f"| T={args.temperature} | sortie {sortie}")
     with open(sortie, "a", encoding="utf-8") as out:
         for q in questions:
+            if arret:
+                break
             retires = 0
             if tops is None:
                 ids = None
@@ -216,11 +241,18 @@ def main():
                     continue
                 debut = time.time()
                 try:
-                    r = appeler(cfg["model"], prompt, args.temperature, seed,
-                                cfg["num_ctx"], cfg["num_predict"], cfg["timeout_s"])
-                except Exception as e:
-                    print(f"{q['qid']} seed {seed} : ERREUR {e}")
+                    r = appeler_avec_reprise(cfg["model"], prompt, args.temperature, seed,
+                                             cfg["num_ctx"], cfg["num_predict"], cfg["timeout_s"])
+                except requests.RequestException as e:
+                    echecs += 1
+                    echecs_consecutifs += 1
+                    print(f"{q['qid']} seed {seed} : ECHEC apres {ESSAIS} essais ({type(e).__name__}: {e}) "
+                          f"[{echecs_consecutifs}/{ECHECS_MAX} consecutifs]")
+                    if echecs_consecutifs >= ECHECS_MAX:
+                        arret = True
+                        break
                     continue
+                echecs_consecutifs = 0
                 duree = time.time() - debut
                 tokens_prompt = r.get("prompt_eval_count", 0)
                 tronque = tokens_prompt >= cfg["num_ctx"] - cfg["num_predict"]
@@ -249,6 +281,11 @@ def main():
     if n:
         print(f"\n{n} reponses, {duree_totale / n:.0f} s en moyenne, "
               f"{tronques} contexte(s) a risque de troncature, {coupees} reponse(s) coupee(s)")
+    if echecs:
+        print(f"{echecs} echec(s) d'appel. Relancer la meme commande : les reponses deja ecrites sont reprises.")
+    if arret:
+        sys.exit(f"ARRET apres {ECHECS_MAX} echecs consecutifs (Ollama probablement tombe : free -h, "
+                 f"sudo systemctl restart ollama).")
 
 
 if __name__ == "__main__":
