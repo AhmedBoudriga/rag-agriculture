@@ -68,3 +68,36 @@ Sortie complete relue (scripts/analyse_doublons.py).
 - Recherche dev (hybrid_w0.7) : 7 listes top 5 sur 29 contiennent des copies identiques ; aucune question ratee a tort
   (une copie du bon passage n'est jamais dans le top 5 d'une question ratee).
 Consequence : les resultats finaux utilisent --equiv. Corpus et questions non modifies.
+
+## 2026-12-01 - Etape C : prompt v4 (decision et criteres fixes AVANT le test sur le dev)
+
+Constat : sur-refus avec reference presente (v3, hybride equiv : 4 sur 29 : q032, q034, q038, q040). Hypothese : les regles 1 et 5 de v3
+(« traitent explicitement », « repondent directement ») imposent un refus meme quand une partie de la reponse est presente.
+v4 : regle de reponse partielle (donner la partie presente + dire ce qui manque), refus seulement si aucun passage ne se rapporte a la
+question ou si la regle de perimetre s'applique (autre culture, animal, prix ou valeur actuelle) ; ajout : ne citer que des
+identifiants presents dans le contexte (cause : citation inventee oli_ar_001_p14_c3 en q039, BM25 equiv). v4_sans_contexte = copie de
+v3_sans_contexte (baseline LLM seul inchangee).
+Criteres fixes avant de lancer :
+ 1. hybride equiv : refus de questions a reponse avec reference presente < 4 sur 29 (v3 : 4) ;
+ 2. hors perimetre : 4/4 refus corrects en hybride (q059, q062, q063, q065) ;
+ 3. aucune citation invalide ou absente en plus ; relecture a la main des reponses passees de refus a reponse.
+Rappel : retoucher le prompt sur le dev rend les chiffres du dev plus optimistes ; a signaler dans le rapport.
+
+## 2026-12-01 - Etape C : resultat de la v4 (negatif)
+
+Run dev hybrid_w0.7 --equiv --tag v4equiv (33 reponses). Hors perimetre 4/4 (q063 refuse). Refus a tort avec reference presente : 4 sur 29
+par relecture (q032, q034, q040, q048), 5 selon gen_checks (compte q005 a tort) ; critere 1 (< 4) NON atteint.
+Defauts : modele arabe recopie avec points de suspension (q028, q031, q038) ; refus ajoute apres une reponse correcte (q005) ;
+refus avec citation (q048) ; 2 reponses sans citation (q028, q031) ; 1 citation hors contexte (q054, oli_fr_003_p14_c3).
+gen_checks rate le refus de q031 (formule partielle) et compte q005 : compteur a corriger, comptes faits par relecture.
+Citations hors contexte, tous runs dev : 3 cas distincts (q039 BM25, q009 hybride dedup, q054 v4) ; 2 sur 3 finissent par p14_c3 comme
+l'exemple du prompt : hypothese non demontree. Hybride v3 equiv : 0 sur 33.
+Jugement arabe (Ahmed) : accord avec la lecture q048 sur-refus, q038 partielle, q028 contenu juste mais sans source.
+v4.txt conservee comme essai negatif.
+
+## 2026-12-01 - Etape C : prompt v5 (criteres fixes AVANT le run)
+
+Corrections de conception uniquement : pas de modele a trous, une seule sortie (reponse OU refus, refus sans citation), citation copiee
+depuis les passages, exemple d'identifiant supprime. Criteres (hybride equiv, dev) : (1) refus a tort avec reference presente <= 3 sur 29 ;
+(2) hors perimetre 4/4 ; (3) 0 citation hors contexte, 0 reponse sans citation, 0 melange reponse+refus, 0 points de suspension recopies ;
+(4) relecture des reponses passees de refus a reponse. Si un critere echoue : gel de la v3, v4 et v5 rapportees comme essais negatifs, pas de v6.
