@@ -138,3 +138,14 @@ CORRECTION : l'entree precedente affirmait que le script n'ecrit jamais results/
 La ligne ajoutee a la main est un doublon sans consequence.
 Resultats (hit@5 sur 28) : bm25_plain 18, dense 18, hybrid_rrf 20, hybrid_w0.7 21 ; MRR hybrid_w0.7 0,623 (dev : 0,705). Classement des methodes
 identique au dev ; ecart hybrid_w0.7 / hybrid_rrf d'une question, non interprete. Pas de metriques brutes sur le test (choix declare avant).
+
+## 2026-12-02 - Etape 8 : generation sur le test (executee)
+
+Commande (3 modes) : generate --split test --allow-test --temperature 0.3 --seeds 1,2,3 --tag final (--equiv pour bm25_plain et hybrid_w0.7).
+Gemma3:4b, prompt v3, conforme au gel. 96 reponses par mode, 0 troncature, 0 reponse coupee. tmux non installe : runs lances directement.
+Incidents : 1 ConnectionError et 1 HTTPError pendant le run bm25_plain, absorbes par le retry (pas de perte). RAM disponible basse (< 1 Go) avant les runs.
+Les graines 2 et 3 se repetent souvent avec la graine 1 (cache de prompt d'Ollama pour les durees). Stabilite : hybrid 16/32 questions a 3 reponses
+identiques, 7 a 2 versions, 9 a 3 versions ; bm25 13 / 12 / 7.
+gen_summary (comptes de reponses sur 84) : refus de questions a reponse llm_seul 40, bm25 21, hybrid 15 ; hors perimetre refuses 12/12 pour les 3 modes ;
+citations invalides : bm25 1, hybrid 5 (dev hybride v3 equiv : 0 sur 33). Aucune reponse du test n'a ete lue a ce stade.
+Notation : graine 1 uniquement, feuilles blind_sheet --split test --seed 1 (cle locale, non commitee avant la fin de la notation).
